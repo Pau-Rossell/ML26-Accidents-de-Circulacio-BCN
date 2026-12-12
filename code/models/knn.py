@@ -21,22 +21,21 @@ def train_knn(instance: np.ndarray, data: np.ndarray) -> np.ndarray:
 def predict_knn(data: np.ndarray, distances: np.ndarray, k: int = 5):
     prediction_idx = np.argsort(distances, kind="stable")[:k]
     neighbor_labels = data[prediction_idx, -1]
-    return most_common(neighbor_labels)
+    return neighbor_labels.mean()
 
 
 def evaluate(train: np.ndarray, test: np.ndarray, k: int = 5) -> float:
-    """Retorna la proporció d'encerts. L'etiqueta és a l'última columna."""
+    """Retorna el MAE. L'etiqueta és a l'última columna."""
     train_features = train[:, :-1]
-    correct = 0
+    error = 0
     for instance in test:
         distances = train_knn(instance[:-1], train_features)
         prediccio = predict_knn(train, distances, k)
-        if prediccio == instance[-1]:
-            correct += 1
-    return correct / len(test)
+        error += abs(prediccio - instance[-1])
+    return error / len(test)
 
 
 if __name__ == "__main__":
     from dataload import train, test
 
-    print(f"Percentatge d'encerts: {evaluate(train, test):.2%}")
+    print(f"Percentatge d'encerts: {evaluate(train, test, k=25):.4f}")
