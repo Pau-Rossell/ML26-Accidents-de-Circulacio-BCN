@@ -13,7 +13,7 @@ def train_model(X_train, y_train, alpha=0.1):
     w = np.zeros(X_train.shape[1])
     m = len(X_train)
 
-    for _ in range(1000000):
+    for _ in range(1000):
         errors = X_train @ w - y_train  # @ fa multiplicacio matricicial
         gradient = X_train.T @ errors / m
         w = w - alpha * gradient
