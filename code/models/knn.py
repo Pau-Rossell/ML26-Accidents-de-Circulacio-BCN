@@ -39,3 +39,4 @@ if __name__ == "__main__":
     from dataload import train, test
 
     print(f"Percentatge d'encerts: {evaluate(train, test, k=25):.4f}")
+    
