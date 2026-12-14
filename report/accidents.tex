@@ -1,0 +1,213 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% -------------------------------------------------
+% Page layout and standard LaTeX typography
+% -------------------------------------------------
+\usepackage[a4paper,top=1.75cm,bottom=1.8cm,left=1.65cm,right=1.65cm,columnsep=0.7cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+% No font package: use LaTeX's classic Computer Modern default.
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{amsmath}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{dblfloatfix}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{balance}
+
+% restrained academic accent
+\definecolor{accent}{HTML}{244A64}
+\definecolor{muted}{HTML}{626B73}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  urlcolor=accent,
+  citecolor=accent,
+  pdfauthor={Pau Rossell, Joan Almirall, Gerard Puiggermanal},
+  pdftitle={Traffic Accidents in Barcelona}
+}
+\urlstyle{same}
+\emergencystretch=2em
+
+% Paragraphs and lists
+\setlength{\parindent}{1em}
+\setlength{\parskip}{3pt plus 1pt minus 1pt}
+\setlength{\columnseprule}{0pt}
+\setlist[enumerate]{leftmargin=*,itemsep=2pt,topsep=4pt,parsep=1pt}
+\setlist[itemize]{leftmargin=*,itemsep=2pt,topsep=4pt,parsep=1pt}
+
+% Headings: clear hierarchy without oversized typography
+\titleformat{\section}
+  {\normalfont\large\bfseries\color{accent}}
+  {\thesection.}{0.45em}{}
+  [\vspace{1pt}\titlerule]
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries}
+  {\thesubsection}{0.5em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\itshape\bfseries}
+  {\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.35em plus 0.2em}{0.65em}
+\titlespacing*{\subsection}{0pt}{1.0em plus 0.15em}{0.35em}
+\titlespacing*{\subsubsection}{0pt}{0.75em}{0.25em}
+
+% Figures and captions
+\captionsetup{
+  font=small,
+  labelfont=bf,
+  labelsep=period,
+  justification=centering,
+  skip=5pt
+}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+
+% Running header and page number
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,LO]{\small\itshape Traffic Accidents in Barcelona}
+\fancyhead[RE,RO]{\small\itshape Machine Learning}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\headheight}{13pt}
+
+\begin{document}
+\twocolumn[{
+\begin{center}
+  {\LARGE\bfseries Traffic Accidents in Barcelona\par}
+  \vspace{4pt}
+  {\large Machine Learning\par}
+  \vspace{9pt}
+  {\normalsize
+    Pau Rossell \textbar{} 1750424\quad
+    Joan Almirall \textbar{} 1755083\quad
+    Gerard Puiggermanal \textbar{} 1790711\par}
+  \vspace{8pt}
+  {\color{accent}\rule{0.78\textwidth}{0.6pt}\par}
+\end{center}
+\vspace{0.7em}
+}]
+
+\section{Introduction, data analysis and purpose of our models}
+\subsection{Introduction}
+Our study is based on a collection of 16 annual datasets published by the Barcelona City Council (Ajuntament de Barcelona), covering traffic accidents recorded in the city from 2010 to 2025. Working with these datasets will provide us a perspective on urban road accidents, allowing us to examine how accident frequency, timing, location, and injury severity have evolved over a 16-year span.
+
+This is the dataset’s link: \url{https://datos.gob.es/ca/catalogo/l01080193-accidentes-gestionados-por-la-guardia-urbana-en-la-ciudad-de-barcelona}
+
+\subsection{Prior analysis of the data}
+Before cleaning up the data or creating any regression model, we did some Exploratory Data Analysis to extract main things about our databases in order to focus our work in the right manner. Here are some important extractions we made analysing the data.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.82\textwidth]{img-000.png}
+  \caption{Reported crashes vs. severe crashes by day and hour.}
+  \label{fig:day-hour}
+\end{figure*}
+
+The key extraction here is that we cannot rely only on the day or only on the hour, we have to get a combination of both to properly predict if a crash is going to happen, or if it’s going to be severe.
+
+Moreover, with this graph we gain the information that having more quantity of crashes doesn’t mean there has to be more chances of having a dangerous accident. In fact, we can see pretty distant shadowed parts, that clearly indicate that quantity doesn’t mean severity.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.82\textwidth]{img-001.png}
+  \caption{Reported crashes vs. severe crashes by location.}
+  \label{fig:location}
+\end{figure*}
+
+Here, we can basically draw the same conclusion: accident severity and accident frequency are not as strongly correlated as we would intuitively expect, in this case, we see it in the location of the crashes.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.72\textwidth]{img-002.png}
+  \caption{Percentage of different types of crashes.}
+  \label{fig:crash-types}
+\end{figure*}
+
+This is the most surprising graph as it tells us that the vast majority of recorded cases are minor crashes. And almost nothing are fatal or serious cases. That means that we have a tiny variety to work with.
+
+\subsection{The aim of our models}
+Our first thought was to train nour models to guess whether an accident was going to be deadly. As we have seen in figure 3, we had a very tiny sample of fatal cases, so our models predicted always that there wouldn’t be such cases and predicted well the 97.5\% of the time.
+
+Then we tried to change by adding up the serious cases and the mortal cases. This gave us a little hope, but our models keep guessing that there would not be these cases.
+
+However, we though of a solution that would capture what we wanted to do at the beginning and also respected the limitations of our dataset. We created a formula that determined the severity of an accident. The formula is of the following form:
+
+\[
+  x \cdot \text{deaths} + y \cdot \text{serious\_injuries} + z \cdot \text{minor\_injuries}
+\]
+
+First we decided our own parameters as $x = 1$, $y = 0.8$ and $z = 0.25$. This way we gave importance to the deaths and the serious injuries and also we granted that no result could be equal (excluding the ones that reported the same number and same type of victims).
+
+Then we found some information that could help us. The DGT estimates that one fatality is equivalent to approximately 2,000,000 euros, a serious injury to 385,480 euros, and a minor injury to 8,506 euros. To normalize by setting a fatality to 1 we simply divide all amounts by 2,000,000 euros.
+
+\[
+  x = 1,\qquad y = 0.193,\qquad z = 0.0043.
+\]
+
+This are the final values of the formula.
+
+After all this, we decided that the purpose of our models would be to predict the value of this formula by giving the other parameters, such as the location or the time of an accident.
+
+\section{Data Cleaning and preparation}
+\subsection{General cleaning}
+To clean this dataset, we decided to unify all the 16 years into one big dataset which we called “Every\_year”. The main problem that we found was that throughout the years, the datasets were not consistent. Some feature names changed and some new variables appeared. The main issue we found were:
+
+\begin{enumerate}
+  \item \textbf{General inconsistency of data.} The “codi postal” over the years changed it’s appearance, we grabbed the string and converted it to match the newer versions.
+  \item \textbf{Feature names} The feature names changed in various occasions, we simply unified them.
+  \item \textbf{Error in the coordinates.} Between years 2010 and 2013, the coordinates were moved by roughly 225 meters. We leave it like that in the big dataset and later change it.
+  \item \textbf{Incorporation of new features.} After 2015, they started to put the longitud and latitude apart from the x and y coordinates. We simply dropped those columns.
+\end{enumerate}
+
+We also added four new variables:
+
+\begin{enumerate}
+  \item \textbf{Severity index.} The one needed for our target.
+  \item \textbf{Death and serious.} For the primarily versions this was kept this way, it’s simply the people seriously hurt plus the people that died.
+  \item \textbf{Number day of the week.} We had the name of the days and by simple mapping we give it numbers from 1 to 7.
+  \item \textbf{Is it a weekend?} In the first version we used this to train our models. Is a binary feature which says wheter a day is a weekday or not.
+\end{enumerate}
+
+We save it in the clean folder and it was ready to use for our models.
+
+\subsection{Preparation}
+In the follow-ups, you stated that we should focus on how we treat the variables of location and time. For the location you recommended us to use GeoPandas and for the time you claimed the best way to face it was to use it simple but be aware that this was an important feature to deal with.
+
+\subsubsection{Location}
+\subsubsection{Time}
+
+\section{Regression Models}
+\subsection{First steps}
+Dir que vam provar a petita escala amb el tema de caps de setmana i tal i punch.
+
+\subsection{KNN}
+\subsection{Linear regression}
+\subsection{Random forests}
+\subsection{Regression tree}
+
+\section{Conclusions}
+
+\section{Future Improvements \& Unexplored Ideas}
+While our analysis gives a good overview of traffic accidents in Barcelona from 2010 to 2025, there are several things we didn't have time to explore. Tackling these next steps would help us understand the data even better and make our results much more useful.
+
+\subsection{Understanding underlying data shifts}
+Analyzing Barcelona's traffic accidents from 2010 to 2025 requires accounting for external shifts, such as pandemic lockdowns, lower speed limits, expanded bike lanes, and updated reporting criteria, that alter the baseline over time rather than reflecting direct changes in driver behavior.
+
+In future work, we would have liked to account for these dynamics directly by incorporating reliable external predictors, such as weather conditions, temperature, or unexpected disease outbreaks, to make our analysis more robust.
+
+\subsection{Model ensembling}
+Relying on a single predictive model can limit performance when dealing with complex, noisy urban traffic records where non-linear interactions between time, location, and road conditions often drive accident outcomes.
+
+Given additional time and resources, our next step would be to combine multiple distinct algorithms through ensembling techniques, such as stacking, blending, or gradient-boosted ensembles, to reduce individual model variance and achieve stronger, more reliable predictions of accident frequency and severity.
+
+\balance
+\end{document}
