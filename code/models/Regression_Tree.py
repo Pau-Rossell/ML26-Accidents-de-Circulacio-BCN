@@ -1,21 +1,45 @@
+###
+# Arbre de regressió
+# Prediu l'índex de gravetat d'un accident.
+#   1. Cap de setmana (0 o 1).
+#   2. Nombre de vehicles implicats.
+#   3. Hora i dia de la setmana (experiment).
+#   4. Districte, barri o coordenades (experiment).
+###
+
+from time import perf_counter
+
 import numpy as np
+
 
 def best_split(data, features, min_leaf):
     columns, result = data[:, :-1], data[:, -1]
-    best, best_error = None, 99
-    for f in features:
-        for t in np.unique(columns[:, f])[:-1]:
-            left = columns[:, f] <= t
-            right = columns[:, f] > t
-            if left.sum() < min_leaf or len(left) - left.sum() < min_leaf:
-                continue
-            error = ((result[left] - result[left].mean()) ** 2).sum() + ((result[right] - result[right].mean()) ** 2).sum()
-            if error < best_error:
-                best, best_error = (f, t), error
+    n = len(result)
+    total_squares = np.sum(result**2)
+    best, best_error = None, np.inf
+
+    for feature in features:
+        order = np.argsort(columns[:, feature], kind="stable")
+        values = columns[order, feature]
+        cuts = np.flatnonzero(values[1:] > values[:-1]) + 1
+        cuts = cuts[(cuts >= min_leaf) & (n - cuts >= min_leaf)]
+        if not len(cuts):
+            continue
+
+        # Cada tall separa les primeres files ordenades de la resta.
+        sums = np.cumsum(result[order])
+        left_sums = sums[cuts - 1]
+        right_sums = sums[-1] - left_sums
+        errors = total_squares - left_sums**2 / cuts - right_sums**2 / (n - cuts)
+        candidate = np.argmin(errors)
+        if errors[candidate] < best_error:
+            best = (feature, values[cuts[candidate] - 1])
+            best_error = errors[candidate]
+
     return best
 
 
-def build_tree(data, max_depth = 6, min_leaf = 20, depth = 0):
+def build_tree(data, max_depth=6, min_leaf=20, depth=0):
     result = data[:, -1]
     if depth == max_depth or len(result) < 2 * min_leaf or result.std() == 0:
         return result.mean()
@@ -43,20 +67,43 @@ def predict_tree(tree, instance):
 
 
 def evaluate(tree, test):
-    error = 0
-    for instance in test:
-        prediction = predict_tree(tree, instance[:-1])
-        real = instance[-1]
-        error += abs(prediction - real)
-    return error / len(test)
+    predictions = np.array([predict_tree(tree, row) for row in test[:, :-1]])
+    return np.abs(predictions - test[:, -1]).mean()
+
+
+def regression_tree_run(train, test, *, max_depth=6, min_leaf=20):
+    """Entrena i avalua un arbre de regressió."""
+    started = perf_counter()
+    train = np.asarray(train, dtype=float)
+    test = np.asarray(test, dtype=float)
+    if train.ndim != 2 or test.ndim != 2 or train.shape[1] != test.shape[1]:
+        raise ValueError("Train and test must have the same columns in the same order.")
+    if not len(train) or not len(test) or train.shape[1] < 2:
+        raise ValueError("Train and test must contain rows, features and a target.")
+    if not np.isfinite(train).all() or not np.isfinite(test).all():
+        raise ValueError("Features and targets must contain finite numerical values.")
+
+    if max_depth < 0 or min_leaf < 1:
+        raise ValueError("max_depth must be nonnegative and min_leaf must be positive.")
+    tree = build_tree(train, max_depth=max_depth, min_leaf=min_leaf)
+    predictions = np.array([predict_tree(tree, row) for row in test[:, :-1]])
+    errors = predictions - test[:, -1]
+    return {
+        "mae": float(np.abs(errors).mean()),
+        "rmse": float(np.sqrt(np.mean(errors**2))),
+        "baseline_mae": float(np.abs(test[:, -1] - np.median(train[:, -1])).mean()),
+        "elapsed_seconds": perf_counter() - started,
+    }
 
 
 if __name__ == "__main__":
-    from dataload import train, test
-    tree = build_tree(train)
-    baseline = 0
-    for instance in test:
-        baseline += abs(train[:, -1].mean() - instance[-1])
-    baseline = baseline / len(test)
-    print("MAE (Baseline):", baseline)
-    print("MAE (Regression Tree):", evaluate(tree, test))
+    if __package__:
+        from .dataload import load_data
+    else:
+        from dataload import load_data
+
+    results = regression_tree_run(load_data(2010), load_data(2011))
+    print(f"MAE: {results['mae']:.4f}")
+    print(f"RMSE: {results['rmse']:.4f}")
+    print(f"MAE (mediana d'entrenament): {results['baseline_mae']:.4f}")
+    print(f"Temps d'execució: {results['elapsed_seconds']:.4f} s")

@@ -1,0 +1,1 @@
+knn with train=2010 and test=2011 got an accuracy of 0.1573 (MAE)
