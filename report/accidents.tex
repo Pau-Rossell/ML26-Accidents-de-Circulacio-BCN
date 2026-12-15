@@ -10,6 +10,10 @@
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{caption}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{placeins}
 \usepackage{amsmath}
 \usepackage{xurl}
 \usepackage{hyperref}
@@ -26,9 +30,7 @@
 
 \hypersetup{
   colorlinks=true,
-  linkcolor=accent,
-  urlcolor=accent,
-  citecolor=accent,
+  allcolors=black,
   pdfauthor={Pau Rossell, Joan Almirall, Gerard Puiggermanal},
   pdftitle={Traffic Accidents in Barcelona}
 }
@@ -37,14 +39,14 @@
 
 % Paragraphs and lists
 \setlength{\parindent}{1em}
-\setlength{\parskip}{3pt plus 1pt minus 1pt}
+\setlength{\parskip}{2pt plus 1pt minus 1pt}
 \setlength{\columnseprule}{0pt}
 \setlist[enumerate]{leftmargin=*,itemsep=2pt,topsep=4pt,parsep=1pt}
 \setlist[itemize]{leftmargin=*,itemsep=2pt,topsep=4pt,parsep=1pt}
 
 % Headings: clear hierarchy without oversized typography
 \titleformat{\section}
-  {\normalfont\large\bfseries\color{accent}}
+  {\normalfont\large\bfseries}
   {\thesection.}{0.45em}{}
   [\vspace{1pt}\titlerule]
 \titleformat{\subsection}
@@ -53,8 +55,8 @@
 \titleformat{\subsubsection}
   {\normalfont\normalsize\itshape\bfseries}
   {\thesubsubsection}{0.5em}{}
-\titlespacing*{\section}{0pt}{1.35em plus 0.2em}{0.65em}
-\titlespacing*{\subsection}{0pt}{1.0em plus 0.15em}{0.35em}
+\titlespacing*{\section}{0pt}{1.2em plus 0.2em}{0.55em}
+\titlespacing*{\subsection}{0pt}{0.9em plus 0.15em}{0.3em}
 \titlespacing*{\subsubsection}{0pt}{0.75em}{0.25em}
 
 % Figures and captions
@@ -63,11 +65,11 @@
   labelfont=bf,
   labelsep=period,
   justification=centering,
-  skip=5pt
+  skip=4pt
 }
-\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
 \setlength{\floatsep}{10pt plus 2pt minus 2pt}
-\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
 
 % Running header and page number
 \pagestyle{fancy}
@@ -96,118 +98,287 @@
 \vspace{0.7em}
 }]
 
-\section{Introduction, data analysis and purpose of our models}
+\section{Introduction, EDA and purpose of our models}
 \subsection{Introduction}
-Our study is based on a collection of 16 annual datasets published by the Barcelona City Council (Ajuntament de Barcelona), covering traffic accidents recorded in the city from 2010 to 2025. Working with these datasets will provide us a perspective on urban road accidents, allowing us to examine how accident frequency, timing, location, and injury severity have evolved over a 16-year span.
-
-This is the dataset’s link: \url{https://datos.gob.es/ca/catalogo/l01080193-accidentes-gestionados-por-la-guardia-urbana-en-la-ciudad-de-barcelona}
+Our project is based on a collection of
+{\hypersetup{urlcolor=blue}\href{https://datos.gob.es/ca/catalogo/l01080193-accidentes-gestionados-por-la-guardia-urbana-en-la-ciudad-de-barcelona}{16 annual datasets}}
+published by the Barcelona City Council (Ajuntament de Barcelona), covering traffic accidents recorded in the city from 2010 to 2025~\cite{bcncrashes}. Working with these datasets has provided us with a perspective on urban road accidents, allowing us to examine how accident frequency, timing, location, and injury severity are related and interact across the 16 years of data.
 
 \subsection{Prior analysis of the data}
-Before cleaning up the data or creating any regression model, we did some Exploratory Data Analysis to extract main things about our databases in order to focus our work in the right manner. Here are some important extractions we made analysing the data.
+Before cleaning up the data or creating any model, we did some Exploratory Data Analysis to extract the main information about our datasets in order to focus our work in the right direction. Here are some important findings we made analysing the data:
 
-\begin{figure*}[!t]
+First of all, figure~\ref{fig:day-hour} compares how the number of crashes and the share of serious or fatal crashes vary by day and hour.\par
+
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.82\textwidth]{img-000.png}
+  \includegraphics[width=\columnwidth]{img-000.png}
   \caption{Reported crashes vs. severe crashes by day and hour.}
   \label{fig:day-hour}
-\end{figure*}
+\end{figure}
 
-The key extraction here is that we cannot rely only on the day or only on the hour, we have to get a combination of both to properly predict if a crash is going to happen, or if it’s going to be severe.
+This is a very interesting visualization. With this plot we gain the information that having more quantity of crashes doesn't mean there has to be more chances of having a dangerous accident. In fact, we can see pretty distant shadowed parts, that clearly indicate that quantity doesn't mean severity.
 
-Moreover, with this graph we gain the information that having more quantity of crashes doesn’t mean there has to be more chances of having a dangerous accident. In fact, we can see pretty distant shadowed parts, that clearly indicate that quantity doesn’t mean severity.
+This plot aggregates the data of all 16 years, and it is very evident that some human patterns appear. Crashes were most frequent on Fridays at 14:00, and the highest share of serious or fatal crashes occurred on Mondays at 05:00. 
 
-\begin{figure*}[!t]
+It is very easy to see the human factor in this patterns. It wasn't within the scope of our project to prove the cause of this patterns, but importantly, what this plots initially indicated to us is that there is some apparent correlation between time and crash frequency and severity. 
+
+We would later find out that making our models learn this patterns was not as easy as we may have initially thought.
+
+\noindent\begin{minipage}{\columnwidth}
+Figure~\ref{fig:location} shows the same comparison by neighbourhood. The highest crash counts and the highest shares of serious or fatal crashes occur in different neighbourhoods. 
+
+Again, as before, this made us think that integrating location features would probably allow our models to make more informed predictions and therefore improve our model performance.\par
+
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.82\textwidth]{img-001.png}
-  \caption{Reported crashes vs. severe crashes by location.}
+  \includegraphics[width=\columnwidth]{img-001.png}
+  \caption{Reported crashes vs. severe crashes by location. Neighbourhood boundaries adapted from Ajuntament de Barcelona~\cite{bcnboundaries}.}
   \label{fig:location}
-\end{figure*}
+\end{figure}
+\end{minipage}
 
-Here, we can basically draw the same conclusion: accident severity and accident frequency are not as strongly correlated as we would intuitively expect, in this case, we see it in the location of the crashes.
+One last interesting plot from our EDA is Figure~\ref{fig:crash-types}, which shows that most recorded crashes involved minor injuries. Serious and fatal crashes were much rarer.\par
 
-\begin{figure*}[!t]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.72\textwidth]{img-002.png}
+  \includegraphics[width=\columnwidth]{img-002.png}
   \caption{Percentage of different types of crashes.}
   \label{fig:crash-types}
-\end{figure*}
+\end{figure}
 
-This is the most surprising graph as it tells us that the vast majority of recorded cases are minor crashes. And almost nothing are fatal or serious cases. That means that we have a tiny variety to work with.
+This plot clearly shows a very important consideration within our data. There is a large imbalance of severe or fatal cases compared to minor cases or cases with no victims. This data imbalance conditioned the rest of our project.
 
 \subsection{The aim of our models}
-Our first thought was to train nour models to guess whether an accident was going to be deadly. As we have seen in figure 3, we had a very tiny sample of fatal cases, so our models predicted always that there wouldn’t be such cases and predicted well the 97.5\% of the time.
+Our first thought was to predict whether a crash was fatal. As Figure~\ref{fig:crash-types} shows, fatal cases were rare. Always predicting that a crash was non-fatal would give about 99.75\% accuracy. In an attempt to improve our target imbalance, we then grouped serious and fatal crashes into a new feature, and made that our target: 'greus\_i\_morts' ('severe\_or\_fatal'). Even in this case, always predicting the more common class would give about 97.43\% accuracy.\par
 
-Then we tried to change by adding up the serious cases and the mortal cases. This gave us a little hope, but our models keep guessing that there would not be these cases.
-
-However, we though of a solution that would capture what we wanted to do at the beginning and also respected the limitations of our dataset. We created a formula that determined the severity of an accident. The formula is of the following form:
+However, we though of an apparent solution that would capture what we wanted to do at the beginning and also respected the limitations of our dataset. We created a formula that determined the severity of an accident. The formula is of the following form:
 
 \[
   x \cdot \text{deaths} + y \cdot \text{serious\_injuries} + z \cdot \text{minor\_injuries}
 \]
 
-First we decided our own parameters as $x = 1$, $y = 0.8$ and $z = 0.25$. This way we gave importance to the deaths and the serious injuries and also we granted that no result could be equal (excluding the ones that reported the same number and same type of victims).
+It is worth noting that this change in target changed our problem from a classification problem to a regression problem. Fortunaltely, at this stage we had only programmed a KNN model for preeliminary testing, so it wasn't much of an issue. 
 
-Then we found some information that could help us. The DGT estimates that one fatality is equivalent to approximately 2,000,000 euros, a serious injury to 385,480 euros, and a minor injury to 8,506 euros. To normalize by setting a fatality to 1 we simply divide all amounts by 2,000,000 euros.
+First we decided our own trivial parameters as $x = 1$, $y = 0.8$ and $z = 0.25$. This way we gave a higher importance to the deaths and the serious injuries. Then we found some information that could help us actually set this weights with some actual basis. 
+
+The DGT estimates that the social value of preventing one road fatality is equivalent to approximately 2,000,000 euros, 385,480 euros for a serious injury, and 8,506 euros for a minor injury. You can check this information in our references~\cite{dgt2024prevention}. To normalize by setting a fatality to 1 we simply divide all amounts by 2,000,000:
 
 \[
   x = 1,\qquad y = 0.193,\qquad z = 0.0043.
 \]
 
-This are the final values of the formula.
+This are the final values of our target formula.
 
-After all this, we decided that the purpose of our models would be to predict the value of this formula by giving the other parameters, such as the location or the time of an accident.
+After all this, we decided that the purpose of our models would be to predict the value of this formula given the features of our data, such as the location or the time of an accident.
 
-\section{Data Cleaning and preparation}
+\section{Data Cleaning and Feature Engineering}
 \subsection{General cleaning}
-To clean this dataset, we decided to unify all the 16 years into one big dataset which we called “Every\_year”. The main problem that we found was that throughout the years, the datasets were not consistent. Some feature names changed and some new variables appeared. The main issue we found were:
+In the data cleaning and preparation step, we decided to unify all the 16 years into one big dataset (CSV) which we called “Every\_year”. The main problem that we found was that throughout the years, the datasets were not consistent. Some feature names changed and some new variables appeared. The main issue we found were:
 
 \begin{enumerate}
-  \item \textbf{General inconsistency of data.} The “codi postal” over the years changed it’s appearance, we grabbed the string and converted it to match the newer versions.
-  \item \textbf{Feature names} The feature names changed in various occasions, we simply unified them.
-  \item \textbf{Error in the coordinates.} Between years 2010 and 2013, the coordinates were moved by roughly 225 meters. We leave it like that in the big dataset and later change it.
-  \item \textbf{Incorporation of new features.} After 2015, they started to put the longitud and latitude apart from the x and y coordinates. We simply dropped those columns.
+  \item \textbf{General inconsistency of data.} The “codi postal” (neighbourhood code) over the years changed it's appearance, we grabbed the string and converted it to match the newer versions.
+  \item \textbf{Feature names} The feature names changed in various occasions, we simply standardized them.
+  \item \textbf{Error in the coordinates.} Between years 2010 and 2013, the datasets used different coordinates systems, causing an offset of roughly 225 meters. We left it unchanged in the aggregated dataset, but correctly managed it when using coordinates as model inputs.
+  \item \textbf{Incorporation of new features.} After 2015, they started to put the longitude and latitude additionally to the x and y coordinates. We simply dropped those columns.
 \end{enumerate}
 
-We also added four new variables:
+We also added four new features:
 
 \begin{enumerate}
-  \item \textbf{Severity index.} The one needed for our target.
-  \item \textbf{Death and serious.} For the primarily versions this was kept this way, it’s simply the people seriously hurt plus the people that died.
+  \item \textbf{Severity index.} The one needed for our target, described by our formula.
+  \item \textbf{Death and serious.} For the first versions. This was kept in our final dataset. It's simply the severe cases plus the fatal cases.
   \item \textbf{Number day of the week.} We had the name of the days and by simple mapping we give it numbers from 1 to 7.
-  \item \textbf{Is it a weekend?} In the first version we used this to train our models. Is a binary feature which says wheter a day is a weekday or not.
+  \item \textbf{Weekend boolean} In the first baseline model versions, we used this as a feature to train our models. Its a binary feature which says wheter a day is a weekday (0) or not (1).
 \end{enumerate}
 
-We save it in the clean folder and it was ready to use for our models.
+We saved the data in the ./data/clean directory and it was ready to be used by our models.
 
 \subsection{Preparation}
-In the follow-ups, you stated that we should focus on how we treat the variables of location and time. For the location you recommended us to use GeoPandas and for the time you claimed the best way to face it was to use it simple but be aware that this was an important feature to deal with.
+In the follow-ups, you (professors) stated that we should pay special attention and focus to how we treat location and time features. For location features, you recommended to us to use GeoPandas, and for time features you claimed the best way to incorporate them given our project scope and time constraints was to keep them simple but be aware that this was an important feature to deal with, with potentially some cyclic patterns that our models might not be able to capture.
 
 \subsubsection{Location}
+When it comes to location, we worked with it in two ways. The dataset already includes the
+neighbourhood of each accident, but it is represented by an ID, so we replaced it with
+the average severity of accidents of that neighbourhood, using only training data. 
+
+We also used the coordinates. They come in two different systems (ETRS89 until 2013 and ED50
+from 2014), which explains the 225 metre shift we explained before, so we converted everything to
+ETRS89 using GeoPandas.
+
+When combining time and location features, we split the training set into five groups (folds). For each group, we calculated the neighbourhood averages using the other four groups. This kept each crash's own severity out of the average it received. For validation crashes, we calculated the averages using the full training set.
+We also scaled the coordinates and the neighbourhood averages using the mean and standard deviation of the training data (z-score standarization).\par
+
 \subsubsection{Time}
+We started with a feature that represented whether an accident happened during the weekend. To see if time could give us more information, we also tried the hour as a numeric feature ranging from 0 to 23. Additionally, we also tried that same numeric feature scaled between 0 and 1 and we also tried a separate indicator for each hour (one-hot, 24 boolean features). We also grouped the hours into four categorical blocks: 00:00-05:59, 06:00-11:59, 12:00-17:59 and 18:00-23.59. Finally, we also experimented with the day of the week and the month as number mappings. When we used the day of the week, we skipped the original weekend boolean feature, since it already contained part of the same information.\par
 
 \section{Regression Models}
+% BEGIN regression results
+\begin{table*}[!t]
+  \centering
+  \caption{Selected model and feature comparisons.}
+  \label{tab:regression-results}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}lXlrrrr@{}}
+    \toprule
+    Model & Features & Settings & MAE gain & RMSE gain & Caught (recall) & Missed \\
+    \midrule
+    \multicolumn{7}{@{}l}{\textbf{Baseline study}} \\
+    KNN & Vehicles + weekend & $k=5$ & $-$25.2\% & $-$0.2\% & 69 (9.2\%) & 681 \\
+    Linear regression & Vehicles + weekend & $\alpha=0.01$, 100 steps & $-$52.1\% & $+$0.6\% & 40 (5.3\%) & 710 \\
+    Linear regression & Vehicles + weekend & $\alpha=0.05$, 500 steps & $-$61.4\% & $+$0.8\% & 71 (9.5\%) & 679 \\
+    Decision tree & Vehicles + weekend & 4/20 & $-$61.7\% & $+$0.9\% & 71 (9.5\%) & 679 \\
+    Random forest & Vehicles + weekend & 50 trees, 2 feat., 4/20 & $-$61.7\% & $+$0.9\% & \textbf{75 (10.0\%)} & 675 \\
+    \midrule
+    \multicolumn{7}{@{}l}{\textbf{Isolated Time study}} \\
+    KNN & Raw hour & $k=5$ & $-$66.7\% & $-$6.0\% & 34 (4.5\%) & 716 \\
+    KNN & 6-hour blocks & $k=5$ & $-$19.4\% & $-$0.2\% & \textbf{50 (6.7\%)} & 700 \\
+    \midrule
+    \multicolumn{7}{@{}l}{\textbf{Isolated Location studies}} \\
+    KNN & Vehicles + weekend & $k=25$ & $-$61.3\% & $+$0.2\% & 65 (8.6\%) & 687 \\
+    KNN & Neighbourhood & $k=25$ & $-$59.1\% & $-$0.7\% & 53 (7.0\%) & 699 \\
+    KNN & Coordinates & $k=25$ & $-$70.7\% & $-$1.0\% & 43 (5.7\%) & 709 \\
+    Random forest & Vehicles + weekend & 100 trees, 1 feat., 6/20 & $-$60.5\% & $+$1.0\% & 68 (9.0\%) & 684 \\
+    Random forest & Neighbourhood & 100 trees, 1 feat., 6/20 & $-$60.4\% & $+$1.0\% & \textbf{77 (10.2\%)} & 675 \\
+    \midrule
+    \multicolumn{7}{@{}l}{\textbf{Combined study}} \\
+    Decision tree & Vehicles + weekend & 6/10 & $-$62.0\% & $+$0.9\% & 75 (10.0\%) & 674 \\
+    Decision tree & Coordinates & 6/20 & $-$62.0\% & $+$0.7\% & \textbf{77 (10.3\%)} & 672 \\
+    Decision tree & 6-hour blocks + coordinates & 6/10 & $-$61.9\% & $+$0.4\% & 76 (10.1\%) & 673 \\
+    Decision tree & 6-hour blocks + neighbourhood & 6/20 & $-$61.2\% & $+$0.7\% & 62 (8.3\%) & 687 \\
+    Random forest & Raw hour & 20 trees, 2 feat., 4/20 & $-$62.5\% & $+$1.0\% & \textbf{77 (10.3\%)} & 672 \\
+    \bottomrule
+  \end{tabularx}
+
+  \smallskip
+  \parbox{\textwidth}{\fontsize{8.5pt}{10.5pt}\selectfont\itshape\raggedright
+  For MAE and RMSE gains, we compared each model with predicting the training median for every crash.
+  Positive values mean lower error and negative values mean higher error.
+  Recall is the share of all serious or fatal crashes that were caught in the top 5\% highest Severity Index predictions. 
+  Random alerts would catch about 5\% of severe cases on average.}
+\end{table*}
+% END regression results
+
 \subsection{First steps}
-Dir que vam provar a petita escala amb el tema de caps de setmana i tal i punch.
+In our project, we chose to take an incremental and progressive approach to our predictive models, initially using few features, and gradually adding more features to evaluate how they affected performance. As explained in 1.3, our task was initially a classification problem, but we later settled for a regression problem.
+
+We chose to implement and experiment with four different regression models: Regression K Nearest Neighbours (KNN), Linear Regression, Random Forests and Regression tree. 
+
+For all of our presented results, we randomly split the accidents data within each year and ended up with approximately 60\% for training, 20\% for validation and 20\% for testing.
+
+At first, we tested the four regression models using only the number of vehicles involved in an accident and whether the accident happened during the weekend. 
+
+We measured Mean Absolute Error (MAE) and Root of Mean Squared Error (RMSE) for the predicted severity index. We also ranked accidents by predicted severity and flagged the highest-scoring 5\% in each evaluation set. This gave each model the same number of alerts or flags on the same accidents data. We counted a case as caught if it was flagged and actually involved a serious injury or death. The remaining serious or fatal cases were counted as missed. 
+
+We did this because, as we will soon see, due to our data imbalance, always guessing a low severity index value often produced better MAE results, as most accident observations have a low severity index. But we are very interested in correctly predicting accidents with a high Severity Index, as in reality, incorrectly flagging a severe accident as low severity would be very dangerous depending on the use given to the predictive model. Thus, we considered that making MAE or RMSE the sole performance metrics was relatively uninteresting or incomplete in terms of representing actual model performance.\par
+
+Overall, we tested many different hyperparameter and feature combinations across all of our different models. It would be impossible to list them all in this report, and they are present in the ./resources/results/regression-results.csv file. But we have highlighted some of the combinations and results we obtained in Table~\ref{tab:regression-results}, which shows some settings and scores for each study.
 
 \subsection{KNN}
+This model predicts the average severity index of the closest accidents in the training data. With five neighbours, adding the raw hour as a feature raised MAE by about 33\% compared to using vehicles and weekend as the sole features. 
+
+A difference of several hours can have a large effect on which accidents are considered close. And of course, by usign the hour as a raw numerical value caused it to dominate other features such as number of vehicles involved. Six-hour blocks lowered MAE by 4.7\% compared with the same baseline, while the number of severe cases caught fell from 69 to 50. 
+
+Here we can already see how often, a reduction in MAE is accompanied by a reduction in severe cases caught, as model configurations which stay closer to the median Severity Index value, which is a relatively low value, outperform those who make high Severity Index value predictions in terms of MAE, but they catch less severe cases.
+
+In the individual location studies, adding the neighbourhood average to KNN with 25 neighbours lowered test MAE by 1.4\% compared with the baseline. Adding coordinates raised it by 5.8\%. At the same alert budget, the baseline caught 65 severe cases, the neighbourhood average caught 53, and coordinates caught 43. This last case (coordinates) is especially underperforming when using our metrics, with a higher MAE than baseline, but a lower catch rate. 
+
+Although we were unable to explain this poor performance, we suspect that it has to do with the fact that, with coordinate features, KNN chooses neighbour accidents that were far closer, and a single rare fatality ocurrance can have a large effect on the local average severity index.
+
+In the combined experiment, six-hour blocks with coordinates caught 72 severe cases with 100 neighbours. Here, coordinates performed better, likely due to the higher k value, meaning that rare, close-by severe ocurrances didn't pull the Severity Index average as much within a local area. The best KNN result with time alone caught 68. The MAE increased from 0.013815 to 0.014468 in this comparison.\par
+
 \subsection{Linear regression}
-\subsection{Random forests}
-\subsection{Regression tree}
+We used gradient descent to fit the weights of the linear regression. With the two basic variables, the best result in our first trial was a MAE of 0.013451 with a learning rate of 0.01 and 100 steps. Adding the raw hour with these settings made gradient descent diverge. Scaling the hour between 0 and 1 allowed us to use the original learning rate again.
 
-\section{Conclusions}
-
-\section{Future Improvements \& Unexplored Ideas}
-While our analysis gives a good overview of traffic accidents in Barcelona from 2010 to 2025, there are several things we didn't have time to explore. Tackling these next steps would help us understand the data even better and make our results much more useful.
-
-\subsection{Understanding underlying data shifts}
-Analyzing Barcelona's traffic accidents from 2010 to 2025 requires accounting for external shifts, such as pandemic lockdowns, lower speed limits, expanded bike lanes, and updated reporting criteria, that alter the baseline over time rather than reflecting direct changes in driver behavior.
-
-In future work, we would have liked to account for these dynamics directly by incorporating reliable external predictors, such as weather conditions, temperature, or unexpected disease outbreaks, to make our analysis more robust.
-
-\subsection{Model ensembling}
-Relying on a single predictive model can limit performance when dealing with complex, noisy urban traffic records where non-linear interactions between time, location, and road conditions often drive accident outcomes.
-
-Given additional time and resources, our next step would be to combine multiple distinct algorithms through ensembling techniques, such as stacking, blending, or gradient-boosted ensembles, to reduce individual model variance and achieve stronger, more reliable predictions of accident frequency and severity.
+At a learning rate of 0.001 and 100 steps, we obtained a MAE of 0.009243 without the hour and 0.009309 with the scaled hour. This model learns by minimizing squared error, so the lowest MAE and the highest number of severe cases caught can occur at different settings. For the baseline features, the lowest-MAE setting caught 40 severe cases. Increasing the learning rate to 0.05 and training for 500 steps caught 71, with a higher MAE.\par
 
 \balance
+\subsection{Regression tree}
+The regression tree separates accidents into groups and predicts the average severity of each group. We varied its depth and the minimum number of accidents in a group. Coordinates alone gave the best result for detection, catching 77 severe cases with a depth of 6 and a minimum of 20 accidents per leaf. Six-hour blocks with coordinates caught 76, and the day of the week alone caught 74, with the same number of alerts. The tree's lowest MAE, 0.014241, came from six-hour blocks and the neighbourhood average.\par
+
+\subsection{Random forests}
+The random forest combines predictions from trees trained on different random samples of accidents. We varied the number of trees and the number of features considered at each split. In the combined study, the raw hour alone caught 77 of the 749 severe accidents with 20 trees and two features per split. The best result using both time and location caught 72 with six-hour blocks and coordinates, using 50 trees and three features per split. The lowest MAE was 0.014307 with the raw hour and 0.014325 when we combined the raw hour with coordinates.
+
+In the individual neighbourhood study, adding the neighbourhood average raised the number of severe cases caught from 68 to 77 out of 752, with almost the same MAE and RMSE.\par
+
+\FloatBarrier
+
+\begin{samepage}
+\section{Conclusions}
+In this project, we compared all settings on the same 28,237 validation crashes. For KNN, six-hour blocks gave the lowest MSE of 0.00395013, and adding coordinates gave the highest recall of 9.6\% (72 crashes caught), both with 100 neighbours. 
+
+For linear regression, six-hour blocks gave the lowest MSE of 0.00395266, and adding the neighbourhood average gave the highest recall of 6.8\% (51 caught), both at a learning rate of 0.01 and 1,000 steps. 
+
+The regression tree had its lowest MSE of 0.00394291 with six-hour blocks, depth 4 and a minimum of 10 cases per leaf. Its highest recall was 10.3\% (77 caught) with coordinates, depth 6 and a minimum of 20 cases per leaf. 
+
+The random forest had its lowest MSE of 0.00393983 with raw hour and coordinates, and its highest recall of 10.3\% (77 caught) with raw hour alone. Both forest settings used 20 trees, two features per split, depth 4 and a minimum of 20 cases per leaf.\par
+\end{samepage}
+
+The constant prediction given by the training median still gave the lowest overall MAE, at 0.008834 on this validation set. Once again, most accidents had a low severity index, which is why predicting a low value can give a small average error. Counting the missed severe cases alongside the MAE is what gave us a better idea of whether these models are useful for finding the accidents we wanted to detect in the first place.\par
+
+In Figure~\ref{fig:baseline-combined}, we compare the best settings from the baseline study, which incorporated only the features of number of vehicles involved and weekend as a boolean with the best settings using both time and location as well as number of vehicles involved.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\columnwidth]{combined-vs-baseline.png}
+  \caption{Baseline study versus time and location.}
+  \label{fig:baseline-combined}
+\end{figure}
+
+What this figure shows is the main conclusion and learning outcome that we gain from this project. Adding more features does not always correlate with better model performance. 
+
+The reality is that, as can be seen in the table, our baseline model that incorporated only two relatively simple features did not generally underperform when compared to a model trained with more complex time and location features.
+
+Of course we do not claim that our approach to incorporating this data types was perfect, and perhaps a different approach would have resulted in performance improvements, but the lesson persists. More features does not imply better models by default.
+
+Thanks to this project, we have also gained a lot of insight into how unbalanced data distributions can affect the performance and behaviour of models.
+
+And additionally, we observed how diferent performance metrics can show very different model behaviours and show the strengths and weaknesses of a model. Using a single performance metric can be misleading, and a model with a low error rate (low MAE for example) can also have a bad recall performance. 
+
+In conclusion, although we cannot claim that our models were an absolute success, they were functional, and they generally performed better than random guessing in terms of how many severe or fatal accident cases they caught. And programming and experimenting with them helped us become even more familiar with them and how they function.
+
+The project was overall a great learning experience, and in that sense, we can call it a success.
+
+\section{Future Improvements \& Unexplored Ideas}
+While our analysis gives a good overview of traffic accidents in Barcelona from 2010 to 2025, there are several things we didn't have time to explore. Given a more extensive project or a latter deadline, we would have probably experimented with the following ideas:
+
+\subsection{Understanding the causes for data shifts}
+In our analysis of Barcelona's traffic accidents, we came across some apparent patterns. Changes in accident frequencies across diferent years, higher accident concentrations at specific times and locations, and far more. 
+
+Understanding this patterns requires accounting for external factors, such as pandemic lockdowns, lower speed limits, expanded bike lanes, updated reporting criteria,... that alter the baseline over time rather than reflecting direct changes in driver behavior.
+
+In future work, we would have liked to better understand the causes for this patterns, which perhaps may have helped us incorporate this patterns into our model, or helped us understand when to avoid them if they were actually noise.
+\subsection{Data enrichment}
+
+We also think that it would have been interesting to try to enrich our data by accounting for other reliable external predictors, such as weather conditions or temperature, which would not have been too dificult to obtain and to map to individual time periods and locations, and could perhaps help us improve model performance.
+
+\subsection{Model ensembling}
+Finally, relying on a single predictive model may have limited our performance.
+Given additional time, our next step would have been to combine multiple distinct algorithms through ensembling techniques, such as gradient-boosted ensembles, to reduce individual model variance. Independently of weather it would actually improve our predictions, it would serve as a further learning experience.
+
+\section{Final notes}
+On the usage of Artificial Intelligence, we made use of LLMs as a complementary tool to aid us through the project, helping us set plot colourmaps, interpret results and produce the README's directory tree. However it served the function of a complementary tool, and the project was entirely led by ourselves, programs were written by us, and all insights and reasoning is our own.
+
+On experiment reproductibility, we used random seed = 1 for functions which could produce diferent outcomes every time they were executed. This includes: 
+
+load\_clean\_split() and random\_forest\_run().
+
+\begin{thebibliography}{9}
+\small
+\setlength{\itemsep}{2pt}
+\bibitem{bcncrashes}
+Ajuntament de Barcelona.
+\href{https://datos.gob.es/ca/catalogo/l01080193-accidentes-gestionados-por-la-guardia-urbana-en-la-ciudad-de-barcelona}
+{\emph{Accidents gestionats per la Guàrdia Urbana a la ciutat de Barcelona}}. Annual CSV files, 2010--2025.
+
+\bibitem{bcnboundaries}
+Ajuntament de Barcelona.
+\href{https://datos.gob.es/en/catalogo/l01080193-unidades-administrativas-de-la-ciudad-de-barcelona}
+{\emph{Administrative units of the city of Barcelona}}. 2021 boundary files, CC BY 4.0.
+
+\bibitem{dgt2024prevention}
+Dirección General de Tráfico (2024).
+\href{https://www.dgt.es/comunicacion/notas-de-prensa/2-millones-de-euros-es-el-valor-estimado-por-evitar-o-prevenir-un-fallecimiento-en-siniestro-de-trafico}
+{\emph{Estimated value of preventing road deaths and injuries}}.
+\end{thebibliography}
+
 \end{document}
